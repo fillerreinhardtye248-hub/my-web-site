@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Adrenaline - Unified Platform</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Syncopate:wght@700;900&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Syncopate', 'sans-serif'],
+                        condensed: ['Oswald', 'sans-serif'],
+                    },
+                    colors: {
+                        wc: {
+                            base: '#050505',
+                            card: '#0F0F0F',
+                            border: '#1F1F1F',
+                            accent: '#E60000',
+                            accentDark: '#8B0000',
+                            muted: '#737373',
+                            green: '#00E676',
+                            blue: '#3B82F6'
+                        }
+                    },
+                    boxShadow: {
+                        'red-glow': '0 0 40px rgba(230, 0, 0, 0.25)',
+                        'red-glow-strong': '0 0 20px rgba(230, 0, 0, 0.5)',
+                        'blue-glow': '0 0 20px rgba(59, 130, 246, 0.4)',
+                        'green-glow': '0 0 20px rgba(34, 197, 94, 0.4)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #050505; color: white; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+        .bg-pattern { position: fixed; inset: 0; z-index: -1; background-image: radial-gradient(circle at 100% 0%, rgba(230, 0, 0, 0.08) 0%, transparent 40%), radial-gradient(circle at 0% 100%, rgba(230, 0, 0, 0.03) 0%, transparent 40%), repeating-linear-gradient(45deg, #0a0a0a 25%, transparent 25%, transparent 75%, #0a0a0a 75%, #0a0a0a), repeating-linear-gradient(45deg, #0a0a0a 25%, #050505 25%, #050505 75%, #0a0a0a 75%, #0a0a0a); background-position: 0 0, 2px 2px; background-size: 100% 100%, 100% 100%, 4px 4px, 4px 4px; }
+        .speed-strips { background: repeating-linear-gradient(-45deg, transparent, transparent 15px, rgba(255,255,255,0.02) 15px, rgba(255,255,255,0.02) 30px); }
+        .red-text-gradient { background: linear-gradient(135deg, #FF3333, #E60000, #990000); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .carbon-panel { background: rgba(15, 15, 15, 0.9); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+        
+        .skew-tag { transform: skewX(-15deg); }
+        .skew-tag-content { transform: skewX(15deg); display: inline-block; }
+        .shimmer-btn { position: relative; overflow: hidden; }
+        .shimmer-btn::after { content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent); transform: skewX(-20deg); animation: shimmer 2s infinite; }
+        @keyframes shimmer { 100% { left: 200%; } }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(230, 0, 0, 0.3); border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #E60000; }
+
+        .tab-view { display: none; }
+        .tab-view.active { display: block; animation: fadeIn 0.2s ease-out; }
+        
+        .modal-animate { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .desktop-hide { display: none !important; }
+        
+        .odd-btn { cursor: pointer; transition: all 0.1s ease-out; }
+        .odd-btn:hover { border-color: #E60000; background-color: rgba(230, 0, 0, 0.05); }
+        .odd-btn.active { border-color: #E60000; background-color: rgba(230, 0, 0, 0.15); box-shadow: inset 0 0 10px rgba(230, 0, 0, 0.2); }
+        .odd-btn.active .title-span { color: #E60000; }
+
+        .cat-btn { transition: all 0.2s; }
+        .cat-btn.active { background-color: rgba(230, 0, 0, 0.15); border-color: #E60000; color: #E60000; }
+
+        .top-nav-item { transition: all 0.2s ease-in-out; position: relative; }
+        .top-nav-item::after { content: ''; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); width: 0; height: 2px; background-color: #E60000; transition: width 0.2s ease; }
+        .top-nav-item.active { color: #E60000; font-weight: bold; }
+        .top-nav-item.active::after { width: 80%; }
+
+        #bottom-sheet { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        .sheet-open { transform: translateY(0%); }
+        .sheet-closed { transform: translateY(100%); }
+        
+        #mini-betslip { transition: transform 0.2s ease, opacity 0.2s ease; }
+        .mini-hidden { transform: translateY(150%); opacity: 0; pointer-events: none; }
+        .mini-visible { transform: translateY(0); opacity: 1; pointer-events: auto; }
+
+        .markets-container { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out; opacity: 0; }
+        .markets-container.expanded { max-height: 500px; opacity: 1; }
+        .markets-toggle svg { transition: transform 0.3s ease; }
+        .markets-toggle.expanded svg { transform: rotate(180deg); }
+        
+        .tactical-flow { stroke-dasharray: 20 40; animation: dashLoop 1.5s linear infinite; }
+        @keyframes dashLoop { to { stroke-dashoffset: -60; } }
+    </style>
+</head>
+<body class="flex flex-col h-screen antialiased relative">
+    
+    <div id="custom-bg" class="fixed inset-0 z-[-2] bg-cover bg-center bg-no-repeat transition-all duration-500 hidden"></div>
+    <video id="custom-bg-video" autoplay loop muted playsinline class="fixed inset-0 w-full h-full object-cover z-[-2] transition-all duration-500 hidden"></video>
+    <div class="bg-pattern transition-opacity duration-500"></div>
+
+    <nav class="flex-shrink-0 h-16 sm:h-20 border-b border-white/5 bg-[#050505]/95 backdrop-blur-md z-50 px-4 sm:px-6 flex items-center justify-between transition-all duration-500">
+        
+        <label class="relative flex items-center h-full min-w-[120px] lg:w-[200px] cursor-pointer group" title="点击自定义Logo">
+            <input type="file" id="logo-upload" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20">
+            <div id="default-logo" class="flex items-center gap-2 sm:gap-3 group-hover:opacity-80 transition-opacity z-10 pointer-events-none">
+                <svg class="w-6 h-6 sm:w-8 sm:h-8 text-wc-accent" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 1.1.9 2 2 2h4c1.1 0 2-.9 2-2v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7zm0 13a4 4 0 110-8 4 4 0 010 8zm-3 5h6v2H9v-2z"/></svg>
+                <span class="text-white text-base sm:text-xl font-display font-black tracking-widest uppercase italic">ADR<span class="text-wc-accent">ENALINE</span></span>
+            </div>
+            <img id="custom-logo-preview" src="" class="hidden h-10 sm:h-12 w-auto max-w-[180px] object-contain z-10 pointer-events-none">
+            <span class="absolute -bottom-4 left-0 text-[10px] text-wc-muted opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 bg-black/60 px-2 rounded pointer-events-none" data-zh="点击更换Logo" data-en="Click to change Logo">点击更换Logo</span>
+        </label>
+
+        <div class="hidden lg:flex flex-1 justify-center items-center gap-8">
+            <button id="top-nav-whitelist" onclick="switchCategory('whitelist')" class="top-nav-item text-wc-muted font-display text-xs uppercase tracking-wider hover:text-wc-accent"><span data-zh="白名单" data-en="Whitelist">Whitelist</span></button>
+            <button id="top-nav-freemint" onclick="switchCategory('freemint')" class="top-nav-item text-wc-muted font-display text-xs uppercase tracking-wider hover:text-wc-accent"><span data-zh="免费通行证" data-en="Free Mint">Free Mint</span></button>
+            <button id="top-nav-draft" onclick="switchCategory('draft')" class="top-nav-item active text-wc-accent font-display text-xs uppercase tracking-wider hover:text-wc-accent"><span data-zh="创世通行证" data-en="Genesis Pass">Genesis Pass</span></button>
+            <button id="top-nav-fixtures" onclick="switchCategory('fixtures')" class="top-nav-item text-wc-muted font-display text-xs uppercase tracking-wider hover:text-wc-accent"><span data-zh="官方赛程" data-en="Fixtures">Fixtures</span></button>
+            <button id="top-nav-outrights" onclick="switchCategory('outrights')" class="top-nav-item text-wc-muted font-display text-xs uppercase tracking-wider hover:text-wc-accent"><span data-zh="预测冠军" data-en="Outrights">Outrights</span></button>
+            <button id="top-nav-goalscorer" onclick="switchCategory('goalscorer')" class="top-nav-item text-wc-muted font-display text-xs uppercase tracking-wider hover:text-wc-accent"><span data-zh="最佳射手" data-en="Goalscorer">Goalscorer</span></button>
+            <button id="top-nav-treasury" onclick="switchCategory('treasury')" class="top-nav-item text-wc-muted font-display text-xs uppercase tracking-wider hover:text-wc-accent"><span data-zh="飞轮金库" data-en="Treasury">Treasury</span></button>
+            <button id="top-nav-profile" onclick="switchCategory('profile')" class="top-nav-item text-wc-muted font-display text-xs uppercase tracking-wider hover:text-wc-accent"><span data-zh="个人中心" data-en="Profile">Profile</span></button>
+        </div>
+
+        <div class="flex items-center gap-3 w-auto lg:w-[200px] justify-end">
+            <div class="hidden sm:flex border border-white/10 bg-[#0a0a0a] px-2.5 py-1 rounded-sm items-center gap-2 skew-tag">
+                <span class="skew-tag-content flex items-center gap-2">
+                    <span class="text-[10px] font-condensed text-wc-muted">$ADR</span>
+                    <span class="text-xs font-condensed font-bold text-wc-accent">TBA</span>
+                </span>
+            </div>
+            
+            <label class="cursor-pointer flex items-center justify-center text-white border border-white/20 px-2 py-1 text-xs rounded hover:bg-white/10 transition-colors font-sans gap-1 relative overflow-hidden">
+                <svg class="w-3 h-3 text-wc-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                <span data-zh="换背景" data-en="Set BG">换背景</span>
+                <input type="file" id="bg-upload" accept="image/*,video/*" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+            </label>
+
+            <button onclick="toggleLang()" id="lang-btn" class="text-white border border-white/20 px-2 py-1 text-xs rounded hover:bg-white/10 transition-colors font-sans">🇨🇳 中文</button>
+            
+            <button id="connect-wallet-btn" class="bg-wc-accent text-white px-4 sm:px-6 py-1.5 rounded-sm font-condensed font-bold uppercase tracking-wider text-xs hover:bg-wc-accentDark transition-colors skew-tag">
+                <span class="skew-tag-content" data-zh="连接 Web3" data-en="Connect">Connect</span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="flex flex-1 overflow-hidden relative">
+        
+        <aside id="desk-left-aside" class="w-64 flex-shrink-0 border-r border-white/5 bg-[#050505]/50 hidden lg:flex flex-col desktop-hide transition-all duration-300">
+            <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4 pt-6">
+                <div class="carbon-panel border-t-2 border-t-wc-green rounded-lg p-4 relative overflow-hidden shadow-sm">
+                    <h2 class="text-[11px] font-display font-bold text-wc-green mb-3 uppercase tracking-wider italic" data-zh="俱乐部储物柜" data-en="Club Locker">Club Locker</h2>
+                    <div class="mb-1">
+                        <p class="text-[9px] text-wc-muted font-condensed uppercase tracking-widest mb-0.5" data-zh="锁定储备金 ($ADR)" data-en="Locked Reserves ($ADR)">Locked Reserves ($ADR)</p>
+                        <p class="text-xl font-condensed font-bold text-white">0.00</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div id="center-feed" class="flex-1 flex flex-col min-w-0 overflow-y-auto custom-scroll relative scroll-smooth">
+            
+            <div id="mobile-cat-nav" class="flex-shrink-0 sticky top-0 z-40 bg-[#050505]/95 backdrop-blur-md border-b border-white/5 overflow-x-auto no-scrollbar py-2.5 px-3 flex items-center gap-2 lg:hidden transition-all duration-300">
+                <button onclick="switchCategory('whitelist')" id="cat-whitelist" class="flex-shrink-0 cat-btn whitespace-nowrap px-4 py-1.5 bg-[#0a0a0a] border border-white/10 text-wc-muted hover:text-white text-xs font-condensed font-bold uppercase italic skew-tag"><span class="skew-tag-content" data-zh="白名单" data-en="Whitelist">Whitelist</span></button>
+                <button onclick="switchCategory('freemint')" id="cat-freemint" class="flex-shrink-0 cat-btn whitespace-nowrap px-4 py-1.5 bg-[#0a0a0a] border border-white/10 text-wc-muted hover:text-white text-xs font-condensed font-bold uppercase italic skew-tag"><span class="skew-tag-content" data-zh="免费通行证" data-en="Free Mint">Free Mint</span></button>
+                <button onclick="switchCategory('draft')" id="cat-draft" class="flex-shrink-0 cat-btn active whitespace-nowrap px-4 py-1.5 bg-wc-accent border border-wc-accent text-white text-xs font-condensed font-bold uppercase italic skew-tag"><span class="skew-tag-content" data-zh="创世通行证" data-en="Genesis Pass">Genesis Pass</span></button>
+            </div>
+
+            <div class="max-w-[900px] w-full mx-auto p-4 sm:p-6 space-y-6 flex-grow pb-12">
+                
+                <div id="view-whitelist" class="tab-view space-y-4">
+                    <div class="carbon-panel p-5 sm:p-6 rounded-2xl relative border-l-4 border-l-wc-accent overflow-hidden shadow-[0_0_30px_rgba(230,0,0,0.05)]">
+                        <div class="relative z-10 flex flex-col gap-6">
+                            <div>
+                                <h2 class="text-xl sm:text-2xl font-condensed font-bold text-white mb-1.5 uppercase tracking-wide italic flex items-center gap-2">
+                                    <span data-zh="获取白名单" data-en="Get Whitelisted">获取白名单</span>
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-freemint" class="tab-view space-y-4">
+                    </div>
+
+                <div id="view-draft" class="tab-view active">
+                    <div class="carbon-panel p-5 sm:p-6 rounded-2xl relative border-l-4 border-l-wc-accent overflow-hidden">
+                        <div class="relative z-10 flex flex-col gap-5">
+                            <div>
+                                <h2 class="text-xl sm:text-2xl font-condensed font-bold text-white mb-1.5 uppercase tracking-wide italic" data-zh="创世通行证" data-en="Genesis Pass">创世通行证</h2>
+                                <p class="text-wc-muted text-xs" data-zh="单地址最高上限 100 个。总量 3,000。" data-en="Max 100 per wallet. Total Supply 3,000.">单地址最高上限 100 个。总量 3,000。</p>
+                            </div>
+                            <div class="w-full bg-[#0a0a0a] border border-white/5 p-4 sm:p-5 rounded-lg shadow-inner">
+                                <div class="flex justify-between mb-2 text-[10px] font-condensed text-wc-muted uppercase tracking-widest">
+                                    <span data-zh="数量" data-en="Quantity">数量</span>
+                                    <span class="text-white font-bold" data-zh="单价: 0.003 BNB = 1 NFT + 1,000 $ADR" data-en="Price: 0.003 BNB = 1 NFT + 1,000 $ADR">单价: 0.003 BNB = 1 NFT + 1,000 $ADR</span>
+                                </div>
+                                
+                                <div class="relative flex items-center mb-4 border-b-2 border-white/10 pb-1 focus-within:border-wc-accent transition-colors">
+                                    <input type="number" id="mint-input" value="1" min="1" max="100" class="w-full bg-transparent text-wc-accent font-condensed text-2xl py-1 focus:outline-none font-black italic" oninput="updateMintCost()" onchange="updateMintCost()">
+                                </div>
+                                
+                                <button id="mint-genesis-btn" class="w-full bg-white text-black font-sans font-bold uppercase tracking-widest py-3 shimmer-btn hover:bg-wc-accent hover:text-white transition-all transform active:scale-95 skew-tag mt-2">
+                                    <span class="skew-tag-content" data-zh="获取创世通行证" data-en="MINT GENESIS PASS">获取创世通行证</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // UI 切换逻辑 (保持原有精简)
+        let currentLang = 'en';
+        function toggleLang() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            document.querySelectorAll('[data-zh]').forEach(el => {
+                if(el.tagName === 'SPAN' && el.classList.contains('skew-tag-content')){
+                     el.innerHTML = el.getAttribute(`data-${currentLang}`);
+                } else if(el.children.length === 0 || (el.children.length === 1 && el.children[0].tagName === 'SPAN' && el.children[0].classList.contains('skew-tag-content'))){
+                     if(el.querySelector('.skew-tag-content')) {
+                         el.querySelector('.skew-tag-content').innerHTML = el.getAttribute(`data-${currentLang}`);
+                     } else {
+                         el.innerHTML = el.getAttribute(`data-${currentLang}`);
+                     }
+                }
+                else {
+                     el.innerHTML = el.getAttribute(`data-${currentLang}`);
+                }
+            });
+            document.getElementById('lang-btn').innerText = currentLang === 'en' ? '🇨🇳 中文' : '🇬🇧 EN';
+        }
+
+        function switchCategory(catId) {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+            document.getElementById('view-' + catId).classList.add('active');
+            
+            document.querySelectorAll('.top-nav-item').forEach(el => {
+                el.classList.remove('active', 'text-wc-accent');
+                el.classList.add('text-wc-muted');
+            });
+            const activeTopNav = document.getElementById('top-nav-' + catId);
+            if (activeTopNav) {
+                activeTopNav.classList.remove('text-wc-muted');
+                activeTopNav.classList.add('active', 'text-wc-accent');
+            }
+
+            document.querySelectorAll('.cat-btn').forEach(el => {
+                el.classList.remove('active', 'bg-[#0a0a0a]', 'border-white/10', 'text-wc-muted');
+                if(!el.classList.contains('active')){
+                    el.classList.add('bg-[#0a0a0a]', 'border-white/10', 'text-wc-muted');
+                }
+            });
+            const activeCat = document.getElementById('cat-' + catId);
+            if (activeCat) {
+                activeCat.classList.remove('bg-[#0a0a0a]', 'border-white/10', 'text-wc-muted');
+                activeCat.classList.add('active', 'bg-wc-accent', 'border-wc-accent', 'text-white');
+            }
+        }
+        
+        // 默认进入创世通行证打新页面方便测试
+        switchCategory('draft'); 
+
+        function updateMintCost() {
+            let inputEl = document.getElementById('mint-input');
+            if (!inputEl) return;
+            let qty = parseInt(inputEl.value) || 0;
+            if (qty > 100) { inputEl.value = 100; }
+            if (qty < 1) { inputEl.value = 1; }
+        }
+
+        // ==========================================
+        // 核心 Web3 钱包交互与 Mint 逻辑
+        // ==========================================
+        let provider, signer, userAddress;
+
+        // 1. 唤起小狐狸连接钱包
+        async function connectWallet() {
+            if (typeof window.ethereum !== 'undefined') {
+                try {
+                    await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
+                    
+                    const network = await provider.getNetwork();
+                    if(network.chainId !== 56) {
+                        alert("请在小狐狸钱包中切换到 BNB Smart Chain 主网！");
+                        return;
+                    }
+
+                    signer = provider.getSigner();
+                    userAddress = await signer.getAddress();
+                    
+                    const shortAddress = userAddress.substring(0, 6) + "..." + userAddress.substring(38);
+                    document.querySelector('#connect-wallet-btn .skew-tag-content').innerText = shortAddress;
+                    alert("钱包连接成功！");
+                } catch (error) {
+                    console.error("连接失败", error);
+                }
+            } else {
+                alert("请先安装 MetaMask 小狐狸钱包插件！");
+            }
+        }
+        
+        document.getElementById('connect-wallet-btn').addEventListener('click', connectWallet);
+
+        // ==========================================
+        // 🚨 终极钥匙区 (已完美替换)
+        // ==========================================
+        
+        // 你成功部署的 NFT 合约地址
+        const NFT_CONTRACT_ADDRESS = "0xE3c131FCaA78BaaC2b08ed69801031C09804EaCF"; 
+        
+        // 你提供的正确 GenesisPass ABI
+        const NFT_ABI = [
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "_adrTokenAddress",
+                        "type": "address"
+                    }
+                ],
+                "stateMutability": "nonpayable",
+                "type": "constructor"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "sender",
+                        "type": "address"
+                    },
+                    {
+                        "internalType": "uint256",
+                        "name": "tokenId",
+                        "type": "uint256"
+                    },
+                    {
+                        "internalType": "address",
+                        "name": "owner",
+                        "type": "address"
+                    }
+                ],
+                "name": "ERC721IncorrectOwner",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "operator",
+                        "type": "address"
+                    },
+                    {
+                        "internalType": "uint256",
+                        "name": "tokenId",
+                        "type": "uint256"
+                    }
+                ],
+                "name": "ERC721InsufficientApproval",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "approver",
+                        "type": "address"
+                    }
+                ],
+                "name": "ERC721InvalidApprover",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "operator",
+                        "type": "address"
+                    }
+                ],
+                "name": "ERC721InvalidOperator",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "owner",
+                        "type": "address"
+                    }
+                ],
+                "name": "ERC721InvalidOwner",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "receiver",
+                        "type": "address"
+                    }
+                ],
+                "name": "ERC721InvalidReceiver",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "sender",
+                        "type": "address"
+                    }
+                ],
+                "name": "ERC721InvalidSender",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "uint256",
+                        "name": "tokenId",
+                        "type": "uint256"
+                    }
+                ],
+                "name": "ERC721NonexistentToken",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "owner",
+                        "type": "address"
+                    }
+                ],
+                "name": "OwnableInvalidOwner",
+                "type": "error"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "account",
+                        "type": "address"
+                    }
+                ],
+                "name": "OwnableUnauthorizedAccount",
+                "type": "error"
+            },
+            {
+                "anonymous": false,
+                "inputs": [
+                    {
+                        "indexed": true,
+                        "internalType": "address",
+                        "name": "owner",
+                        "type": "address"
+                    },
+                    {
+                        "indexed": true,
+                        "internalType": "address",
+                        "name": "approved",
+                        "type": "address"
+                    },
+                    {
+                        "indexed": true,
+                        "internalType": "uint256",
+                        "name": "tokenId",
+                        "type": "uint256"
+                    }
+                ],
+                "name": "Approval",
+                "type": "event"
+            },
+            {
+                "anonymous": false,
+                "inputs": [
+                    {
+                        "indexed": true,
+                        "internalType": "address",
+                        "name": "owner",
+                        "type": "address"
+                    },
+                    {
+                        "indexed": true,
+                        "internalType": "address",
+                        "name": "operator",
+                        "type": "address"
+                    },
+                    {
+                        "indexed": false,
+                        "internalType": "bool",
+                        "name": "approved",
+                        "type": "bool"
+                    }
+                ],
+                "name": "ApprovalForAll",
+                "type": "event"
+            },
+            {
+                "anonymous": false,
+                "inputs": [
+                    {
+                        "indexed": true,
+                        "internalType": "address",
+                        "name": "previousOwner",
+                        "type": "address"
+                    },
+                    {
+                        "indexed": true,
+                        "internalType": "address",
+                        "name": "newOwner",
+                        "type": "address"
+                    }
+                ],
+                "name": "OwnershipTransferred",
+                "type": "event"
+            },
+            {
+                "anonymous": false,
+                "inputs": [
+                    {
+                        "indexed": true,
+                        "internalType": "address",
+                        "name": "from",
+                        "type": "address"
+                    },
+                    {
+                        "indexed": true,
+                        "internalType": "address",
+                        "name": "to",
+                        "type": "address"
+                    },
+                    {
+                        "indexed": true,
+                        "internalType": "uint256",
+                        "name": "tokenId",
+                        "type": "uint256"
+                    }
+                ],
+                "name": "Transfer",
+                "type": "event"
+            },
+            {
+                "inputs": [],
+                "name": "adrToken",
+                "outputs": [
+                    {
+                        "internalType": "contract IERC20",
+                        "name": "",
+                        "type": "address"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "to",
+                        "type": "address"
+                    },
+                    {
+                        "internalType": "uint256",
+                        "name": "tokenId",
+                        "type": "uint256"
+                    }
+                ],
+                "name": "approve",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "owner",
+                        "type": "address"
+                    }
+                ],
+                "name": "balanceOf",
+                "outputs": [
+                    {
+                        "internalType": "uint256",
+                        "name": "",
+                        "type": "uint256"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "uint256",
+                        "name": "tokenId",
+                        "type": "uint256"
+                    }
+                ],
+                "name": "getApproved",
+                "outputs": [
+                    {
+                        "internalType": "address",
+                        "name": "",
+                        "type": "address"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "owner",
+                        "type": "address"
+                    },
+                    {
+                        "internalType": "address",
+                        "name": "operator",
+                        "type": "address"
+                    }
+                ],
+                "name": "isApprovedForAll",
+                "outputs": [
+                    {
+                        "internalType": "bool",
+                        "name": "",
+                        "type": "bool"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "maxPerWallet",
+                "outputs": [
+                    {
+                        "internalType": "uint256",
+                        "name": "",
+                        "type": "uint256"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "maxSupply",
+                "outputs": [
+                    {
+                        "internalType": "uint256",
+                        "name": "",
+                        "type": "uint256"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "uint256",
+                        "name": "amount",
+                        "type": "uint256"
+                    }
+                ],
+                "name": "mint",
+                "outputs": [],
+                "stateMutability": "payable",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "mintPrice",
+                "outputs": [
+                    {
+                        "internalType": "uint256",
+                        "name": "",
+                        "type": "uint256"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "",
+                        "type": "address"
+                    }
+                ],
+                "name": "mintedCount",
+                "outputs": [
+                    {
+                        "internalType": "uint256",
+                        "name": "",
+                        "type": "uint256"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "name",
+                "outputs": [
+                    {
+                        "internalType": "string",
+                        "name": "",
+                        "type": "string"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "nextTokenId",
+                "outputs": [
+                    {
+                        "internalType": "uint256",
+                        "name": "",
+                        "type": "uint256"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "owner",
+                "outputs": [
+                    {
+                        "internalType": "address",
+                        "name": "",
+                        "type": "address"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "uint256",
+                        "name": "tokenId",
+                        "type": "uint256"
+                    }
+                ],
+                "name": "ownerOf",
+                "outputs": [
+                    {
+                        "internalType": "address",
+                        "name": "",
+                        "type": "address"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "renounceOwnership",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "rewardAmount",
+                "outputs": [
+                    {
+                        "internalType": "uint256",
+                        "name": "",
+                        "type": "uint256"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "from",
+                        "type": "address"
+                    },
+                    {
+                        "internalType": "address",
+                        "name": "to",
+                        "type": "address"
+                    },
+                    {
+                        "internalType": "uint256",
+                        "name": "tokenId",
+                        "type": "uint256"
+                    }
+                ],
+                "name": "safeTransferFrom",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "from",
+                        "type": "address"
+                    },
+                    {
+                        "internalType": "address",
+                        "name": "to",
+                        "type": "address"
+                    },
+                    {
+                        "internalType": "uint256",
+                        "name": "tokenId",
+                        "type": "uint256"
+                    },
+                    {
+                        "internalType": "bytes",
+                        "name": "data",
+                        "type": "bytes"
+                    }
+                ],
+                "name": "safeTransferFrom",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "operator",
+                        "type": "address"
+                    },
+                    {
+                        "internalType": "bool",
+                        "name": "approved",
+                        "type": "bool"
+                    }
+                ],
+                "name": "setApprovalForAll",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "bytes4",
+                        "name": "interfaceId",
+                        "type": "bytes4"
+                    }
+                ],
+                "name": "supportsInterface",
+                "outputs": [
+                    {
+                        "internalType": "bool",
+                        "name": "",
+                        "type": "bool"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "symbol",
+                "outputs": [
+                    {
+                        "internalType": "string",
+                        "name": "",
+                        "type": "string"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "uint256",
+                        "name": "tokenId",
+                        "type": "uint256"
+                    }
+                ],
+                "name": "tokenURI",
+                "outputs": [
+                    {
+                        "internalType": "string",
+                        "name": "",
+                        "type": "string"
+                    }
+                ],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "from",
+                        "type": "address"
+                    },
+                    {
+                        "internalType": "address",
+                        "name": "to",
+                        "type": "address"
+                    },
+                    {
+                        "internalType": "uint256",
+                        "name": "tokenId",
+                        "type": "uint256"
+                    }
+                ],
+                "name": "transferFrom",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [
+                    {
+                        "internalType": "address",
+                        "name": "newOwner",
+                        "type": "address"
+                    }
+                ],
+                "name": "transferOwnership",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "withdrawBNB",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "withdrawRemainingADR",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            }
+        ];
+
+        // 2. 点击购买创世通行证
+        async function mintGenesisPass() {
+            if (!signer) {
+                alert("请先点击右上角连接 Web3 钱包！");
+                return;
+            }
+
+            const amountEl = document.getElementById('mint-input');
+            const mintAmount = amountEl ? parseInt(amountEl.value) : 1;
+            
+            // 计算需要付的 BNB 矿工费 (0.003 * 数量)
+            const totalPrice = (0.003 * mintAmount).toString();
+
+            try {
+                const contract = new ethers.Contract(NFT_CONTRACT_ADDRESS, NFT_ABI, signer);
+                alert("正在唤起钱包，请在小狐狸中确认交易...");
+                
+                // 发送交易
+                const tx = await contract.mint(mintAmount, {
+                    value: ethers.utils.parseEther(totalPrice)
+                });
+                
+                alert("交易已发送至链上，请耐心等待区块确认...");
+                await tx.wait(); 
+                alert("🎉 铸造成功！创世通行证和空投代币已发放到你的钱包！");
+                
+            } catch (error) {
+                console.error("Mint 失败:", error);
+                // 优化错误提示
+                if (error.code === 4001) {
+                    alert("交易被你取消了！");
+                } else if (error.message && error.message.includes("insufficient funds")) {
+                    alert("交易失败！你的钱包 BNB 余额不足。");
+                } else {
+                    alert("交易失败！可能是由于合约库存不足或网络拥堵。");
+                }
+            }
+        }
+
+        document.getElementById('mint-genesis-btn').addEventListener('click', mintGenesisPass);
+
+    </script>
+</body>
+</html>
